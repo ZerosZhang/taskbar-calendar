@@ -26,6 +26,8 @@ public partial class App : Application
     private AppSettings Settings = new();
     private ClockBoundsMonitor ClockBoundsMonitor = null!;
     private ClockTakeoverService TakeoverService = null!;
+    private ClockHitOverlayWindow? HighlightOverlay;
+    private DispatcherTimer? HighlightRefreshTimer;
     private FlyoutWindow? FlyoutWindow;
     private MainWindow? ManagementWindow;
     private SgxDatabase SgxDatabase = null!;
@@ -80,6 +82,7 @@ public partial class App : Application
         TakeoverService = new ClockTakeoverService(ClockBoundsMonitor, Settings);
         TakeoverService.ClockClicked += TakeoverService_ClockClicked;
         TakeoverService.SetEnabled(true);
+        StartClockHighlight();
 
         AppLog.Write($"应用启动，接管=开启，方式={Settings.HitTestMode}");
 
@@ -105,6 +108,8 @@ public partial class App : Application
         ActivateEvent?.Dispose();
 
         ManagementWindow?.Close();
+        HighlightRefreshTimer?.Stop();
+        HighlightOverlay?.Close();
         SgxSyncService?.Dispose();
         TakeoverService?.Dispose();
         ClockBoundsMonitor?.Dispose();
@@ -198,9 +203,66 @@ public partial class App : Application
         _e.Handled = true;
     }
 
-    private static void SgxSyncService_StateChanged(object? _sender, string _message)
+    private void SgxSyncService_StateChanged(object? _sender, string _message)
     {
         AppLog.Write($"时光序状态：{_message}");
+        Dispatcher.BeginInvoke(new Action(RefreshClockHighlight));
+    }
+
+    /// <summary>
+    /// 在时钟上常驻一层点击穿透的高亮窗口，显示描边与待办数量角标。
+    /// </summary>
+    private void StartClockHighlight()
+    {
+        HighlightOverlay = new ClockHitOverlayWindow { IsClickThrough = true };
+        HighlightOverlay.Show();
+        ClockBoundsMonitor.BoundsChanged += ClockBoundsMonitor_BoundsChanged;
+        if (ClockBoundsMonitor.TryGet(out ClockBounds _bounds))
+        {
+            HighlightOverlay.MoveTo(_bounds);
+        }
+
+        // - 定时重算，处理跨天与同步之外的本地勾选变化
+        HighlightRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        HighlightRefreshTimer.Tick += HighlightRefreshTimer_Tick;
+        HighlightRefreshTimer.Start();
+        RefreshClockHighlight();
+    }
+
+    private void ClockBoundsMonitor_BoundsChanged(object? _sender, EventArgs _args)
+    {
+        if (HighlightOverlay is null)
+        {
+            return;
+        }
+
+        if (ClockBoundsMonitor.TryGet(out ClockBounds _bounds))
+        {
+            HighlightOverlay.MoveTo(_bounds);
+        }
+    }
+
+    private void HighlightRefreshTimer_Tick(object? _sender, EventArgs _args)
+    {
+        RefreshClockHighlight();
+    }
+
+    private void RefreshClockHighlight()
+    {
+        if (HighlightOverlay is null)
+        {
+            return;
+        }
+
+        try
+        {
+            int _count = SgxDatabase.CountPendingToday(DateOnly.FromDateTime(DateTime.Today));
+            HighlightOverlay.UpdateCount(_count);
+        }
+        catch (Exception _ex)
+        {
+            AppLog.Write($"刷新时钟角标失败：{_ex.Message}");
+        }
     }
 
     private void TakeoverService_ClockClicked(object? _sender, EventArgs _args)
@@ -277,5 +339,6 @@ public partial class App : Application
     {
         TakeoverService?.MouseDownAt -= TakeoverService_MouseDownAt;
         FlyoutWindow = null;
+        RefreshClockHighlight();
     }
 }

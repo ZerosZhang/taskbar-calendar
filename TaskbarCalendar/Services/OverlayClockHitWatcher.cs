@@ -28,7 +28,7 @@ public sealed class OverlayClockHitWatcher : IClockHitWatcher
             return;
         }
 
-        OverlayWindow = new Views.ClockHitOverlayWindow();
+        OverlayWindow = new Views.ClockHitOverlayWindow { ExpandForVisuals = false };
         OverlayWindow.Clicked += OverlayWindow_Clicked;
         OverlayWindow.Show();
         ClockBoundsMonitor.BoundsChanged += ClockBoundsMonitor_BoundsChanged;

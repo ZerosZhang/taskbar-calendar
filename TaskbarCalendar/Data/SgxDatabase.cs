@@ -342,6 +342,24 @@ public sealed class SgxDatabase
         return _items;
     }
 
+    /// <summary>
+    /// 当天未完成的事项数（含逾期），用于任务栏时钟上的角标。
+    /// </summary>
+    public int CountPendingToday(DateOnly _today)
+    {
+        using SqliteConnection _connection = Open();
+        using SqliteCommand _command = _connection.CreateCommand();
+        _command.CommandText = """
+            SELECT COUNT(*)
+            FROM sgx_item
+            WHERE deleted_at IS NULL AND kind <> 2
+              AND ((kind IN (0, 1, 2) AND due_date = $today)
+                OR (kind = 1 AND due_date IS NOT NULL AND due_date < $today))
+            """;
+        _command.Parameters.AddWithValue("$today", _today.ToString(DateFormat, CultureInfo.InvariantCulture));
+        return Convert.ToInt32(_command.ExecuteScalar() ?? 0);
+    }
+
     public int Count()
     {
         using SqliteConnection _connection = Open();

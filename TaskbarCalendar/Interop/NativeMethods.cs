@@ -13,8 +13,19 @@ internal static class NativeMethods
     public const int WM_LBUTTONUP = 0x0202;
 
     public const uint SWP_NOSIZE = 0x0001;
+    public const uint SWP_NOMOVE = 0x0002;
     public const uint SWP_NOACTIVATE = 0x0010;
     public const uint SWP_SHOWWINDOW = 0x0040;
+
+    public const int GWL_EXSTYLE = -20;
+
+    public const int GWLP_HWNDPARENT = -8;
+
+    public const long WS_EX_TRANSPARENT = 0x00000020;
+
+    public const long WS_EX_TOOLWINDOW = 0x00000080;
+
+    public const long WS_EX_NOACTIVATE = 0x08000000;
 
     public const uint MONITOR_DEFAULTTONEAREST = 2;
 
@@ -71,6 +82,12 @@ internal static class NativeMethods
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetWindowRect(IntPtr _hwnd, out RECT _lp_rect);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
+    public static extern IntPtr GetWindowLongPtr(IntPtr _hwnd, int _index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    public static extern IntPtr SetWindowLongPtr(IntPtr _hwnd, int _index, IntPtr _new_long);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern IntPtr FindWindow(string? _lp_class_name, string? _lp_window_name);
