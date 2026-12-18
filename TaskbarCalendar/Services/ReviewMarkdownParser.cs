@@ -85,6 +85,18 @@ public static partial class ReviewMarkdownParser
         StringBuilder _html = new();
         List<string> _paragraph = [];
         string? _listTag = null;
+        bool _has_gap = false;
+
+        // - 时光序的富文本编辑器把 <p> 的间距清零了，空行要用一个空的 <p><br></p> 表示
+        void BeginBlock()
+        {
+            if (_has_gap && _html.Length > 0)
+            {
+                _html.Append("<p><br></p>");
+            }
+
+            _has_gap = false;
+        }
 
         void FlushParagraph()
         {
@@ -93,6 +105,7 @@ public static partial class ReviewMarkdownParser
                 return;
             }
 
+            BeginBlock();
             string _text = string.Join("<br>", _paragraph.ConvertAll(InlineToHtml));
             _html.Append("<p>").Append(_text).Append("</p>");
             _paragraph.Clear();
@@ -116,6 +129,11 @@ public static partial class ReviewMarkdownParser
             {
                 FlushParagraph();
                 CloseList();
+                if (_html.Length > 0)
+                {
+                    _has_gap = true;
+                }
+
                 continue;
             }
 
@@ -128,12 +146,14 @@ public static partial class ReviewMarkdownParser
                 if (_listTag != _tag)
                 {
                     CloseList();
+                    BeginBlock();
                     _html.Append('<').Append(_tag).Append('>');
                     _listTag = _tag;
                 }
 
                 string _content = _unordered.Success ? _unordered.Groups[1].Value : _ordered.Groups[1].Value;
                 _html.Append("<li>").Append(InlineToHtml(_content.Trim())).Append("</li>");
+                _has_gap = false;
                 continue;
             }
 
