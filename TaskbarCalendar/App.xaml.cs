@@ -32,6 +32,8 @@ public partial class App : Application
     private MainWindow? ManagementWindow;
     private SgxDatabase SgxDatabase = null!;
     private SgxSyncService? SgxSyncService;
+    private ReviewDatabase ReviewDatabase = null!;
+    private ReviewSyncService? ReviewSyncService;
     private bool IsPreviewMode;
     private EventWaitHandle? ActivateEvent;
     private volatile bool IsShuttingDown;
@@ -73,7 +75,10 @@ public partial class App : Application
         // - 启动时建表，保证首次点击前缓存已就绪
         SgxDatabase = new SgxDatabase(AppPaths.DatabaseFile);
         SgxDatabase.Initialize();
-        SgxSyncService = new SgxSyncService(Settings, SgxDatabase);
+        ReviewDatabase = new ReviewDatabase(AppPaths.DatabaseFile);
+        ReviewDatabase.Initialize();
+        ReviewSyncService = new ReviewSyncService(Settings, ReviewDatabase, new SgxClient());
+        SgxSyncService = new SgxSyncService(Settings, SgxDatabase, ReviewSyncService);
         SgxSyncService.StateChanged += SgxSyncService_StateChanged;
 
         ClockBoundsMonitor = new ClockBoundsMonitor();
@@ -111,6 +116,7 @@ public partial class App : Application
         HighlightRefreshTimer?.Stop();
         HighlightOverlay?.Close();
         SgxSyncService?.Dispose();
+        ReviewSyncService?.Dispose();
         TakeoverService?.Dispose();
         ClockBoundsMonitor?.Dispose();
         // ! 第二个实例没有拿到互斥量，释放会抛异常
@@ -301,7 +307,7 @@ public partial class App : Application
             return;
         }
 
-        ManagementWindow = new MainWindow();
+        ManagementWindow = new MainWindow(ReviewDatabase, ReviewSyncService!, SgxSyncService);
         ManagementWindow.Closed += ManagementWindow_Closed;
         ManagementWindow.Show();
     }

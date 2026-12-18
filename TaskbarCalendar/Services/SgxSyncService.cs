@@ -21,6 +21,8 @@ public sealed class SgxSyncService : IDisposable
 
     private readonly SgxClient Client = new();
 
+    private readonly ReviewSyncService? ReviewService;
+
     private readonly DispatcherTimer Timer;
 
     private CancellationTokenSource? Current;
@@ -37,10 +39,11 @@ public sealed class SgxSyncService : IDisposable
     /// </summary>
     public int LastCount { get; private set; }
 
-    public SgxSyncService(AppSettings _settings, SgxDatabase _database)
+    public SgxSyncService(AppSettings _settings, SgxDatabase _database, ReviewSyncService? _review_service = null)
     {
         Settings = _settings;
         Database = _database;
+        ReviewService = _review_service;
 
         Timer = new DispatcherTimer
         {
@@ -78,6 +81,17 @@ public sealed class SgxSyncService : IDisposable
             LastSyncAt = DateTime.Now;
             LastCount = Database.Count();
             string _message = $"时光序同步完成，共 {LastCount} 条";
+
+            // - 复习备忘每天同步一次，当天已同步过会自动跳过
+            if (ReviewService is not null)
+            {
+                (bool _review_ok, string _review_message) = await ReviewService.SyncDailyAsync(_source.Token);
+                if (_review_ok is false)
+                {
+                    AppLog.Write(_review_message);
+                }
+            }
+
             Report(_message);
             return (true, _message);
         }

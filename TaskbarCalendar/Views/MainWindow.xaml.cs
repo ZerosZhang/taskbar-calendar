@@ -2,8 +2,11 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using Microsoft.Win32;
+using TaskbarCalendar.Data;
 using TaskbarCalendar.Services;
 
 namespace TaskbarCalendar.Views;
@@ -13,13 +16,23 @@ namespace TaskbarCalendar.Views;
 /// </summary>
 public partial class MainWindow : Window
 {
+    private readonly ReviewDatabase ReviewDatabase;
+
+    private readonly ReviewSyncService ReviewService;
+
+    private readonly SgxSyncService? SyncService;
+
     /// <summary>
     /// 初始化时回填勾选状态，避免触发 Checked/Unchecked 事件去改文件。
     /// </summary>
     private bool IsLoading;
 
-    public MainWindow()
+    public MainWindow(ReviewDatabase _review_database, ReviewSyncService _review_service, SgxSyncService? _sync_service = null)
     {
+        ReviewDatabase = _review_database;
+        ReviewService = _review_service;
+        SyncService = _sync_service;
+
         IsLoading = true;
         InitializeComponent();
 
@@ -31,6 +44,55 @@ public partial class MainWindow : Window
 
         string _version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
         AboutVersionText.Text = $"版本 v{_version}";
+
+        UpdateReviewHint("尚未导入复习备忘");
+    }
+
+    private void UpdateReviewHint(string? _message = null)
+    {
+        string _state = $"本地 {ReviewDatabase.CountActive()} 条知识点";
+        DateOnly? _last_sync = ReviewService.LastSyncDate;
+        _state += _last_sync is null ? " · 尚未同步到时光序" : $" · 上次同步 {_last_sync.Value:yyyy-MM-dd}";
+        ReviewHintText.Text = _message is null ? _state : $"{_message}\n{_state}";
+    }
+
+    private async void ImportMemo_Click(object _sender, RoutedEventArgs _e)
+    {
+        OpenFileDialog _dialog = new()
+        {
+            Title = "选择复习 markdown",
+            Filter = "Markdown (*.md)|*.md|所有文件 (*.*)|*.*"
+        };
+
+        string? _source = ReviewService.SourcePath;
+        if (string.IsNullOrEmpty(_source) is false && File.Exists(_source))
+        {
+            string? _directory = Path.GetDirectoryName(_source);
+            if (string.IsNullOrEmpty(_directory) is false)
+            {
+                _dialog.InitialDirectory = _directory;
+            }
+        }
+
+        if (_dialog.ShowDialog(this) is not true)
+        {
+            return;
+        }
+
+        ImportMemoButton.IsEnabled = false;
+        try
+        {
+            (bool _ok, string _message) = ReviewService.ImportFile(_dialog.FileName);
+            UpdateReviewHint(_message);
+            if (_ok && SyncService is not null)
+            {
+                await SyncService.SyncNowAsync();
+            }
+        }
+        finally
+        {
+            ImportMemoButton.IsEnabled = true;
+        }
     }
 
     private void StartupCheck_Changed(object _sender, RoutedEventArgs _e)

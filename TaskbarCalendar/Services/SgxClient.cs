@@ -262,6 +262,184 @@ public sealed class SgxClient : IDisposable
         await PostAsync(_token, _path, _payload, _cancellation);
     }
 
+    #region 备忘录接口
+
+    /// <summary>
+    /// 找「备忘」文件夹：优先 single_classify 且名字含「备忘」的，否则取第一个可用文件夹。
+    /// </summary>
+    public async Task<(string Id, string Name)> ResolveMemoFolderAsync(string _token, CancellationToken _cancellation)
+    {
+        JsonElement _data = await PostForDataAsync(
+            _token, "/base/summary/folder/v2/superFolderAndClassifyList", new { }, _cancellation);
+
+        (string Id, string Name, string Type)? _picked = null;
+        (string Id, string Name, string Type)? _first_classify = null;
+        if (_data.ValueKind == JsonValueKind.Object
+            && _data.TryGetProperty("summaryFolderList", out JsonElement _list)
+            && _list.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement _folder in _list.EnumerateArray())
+            {
+                string _id = _folder.TryGetProperty("id", out JsonElement _id_el) ? _id_el.GetString() ?? "" : "";
+                string _name = _folder.TryGetProperty("folderName", out JsonElement _name_el) ? _name_el.GetString() ?? "" : "";
+                string _type = _folder.TryGetProperty("folderType", out JsonElement _type_el) ? _type_el.GetString() ?? "" : "";
+                if (_id.Length == 0)
+                {
+                    continue;
+                }
+
+                (string, string, string) _candidate = (_id, _name, _type);
+                if (_type == "single_classify" && _name.Contains("备忘", StringComparison.Ordinal))
+                {
+                    _picked = _candidate;
+                    break;
+                }
+
+                _first_classify ??= _type == "single_classify" ? _candidate : null;
+            }
+        }
+
+        _picked ??= _first_classify;
+        if (_picked is null)
+        {
+            throw new SgxException("时光序里没有可用的备忘录文件夹");
+        }
+
+        return (_picked.Value.Id, _picked.Value.Name);
+    }
+
+    /// <summary>
+    /// 拉取某文件夹下全部备忘录的摘要（id、标题、是否置顶）。
+    /// </summary>
+    public async Task<List<MemoSummary>> ListMemosAsync(
+        string _token, string _folder_id, CancellationToken _cancellation)
+    {
+        const int PageSize = 100;
+        Dictionary<string, MemoSummary> _result = new(StringComparer.Ordinal);
+
+        for (int _page = 1; _page <= 50; _page++)
+        {
+            JsonElement _data = await PostForDataAsync(
+                _token, "/base/summary/v2/list",
+                new { currentPage = _page, pageSize = PageSize, keyword = "", folderId = _folder_id, exacted = true },
+                _cancellation);
+
+            int _count = 0;
+            if (_data.ValueKind == JsonValueKind.Object
+                && _data.TryGetProperty("rows", out JsonElement _rows)
+                && _rows.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement _row in _rows.EnumerateArray())
+                {
+                    _count++;
+                    string _id = _row.TryGetProperty("id", out JsonElement _id_el) ? _id_el.GetString() ?? "" : "";
+                    if (_id.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    _result[_id] = new MemoSummary(
+                        _id,
+                        _row.TryGetProperty("title", out JsonElement _title_el) ? _title_el.GetString() ?? "" : "",
+                        _row.TryGetProperty("top", out JsonElement _top_el) && _top_el.ValueKind == JsonValueKind.True);
+                }
+            }
+
+            if (_count < PageSize)
+            {
+                break;
+            }
+        }
+
+        return [.. _result.Values];
+    }
+
+    public async Task<string> CreateMemoAsync(
+        string _token, string _folder_id, string _title, string _html, CancellationToken _cancellation)
+    {
+        JsonElement _data = await PostForDataAsync(_token, "/base/summary/v2/add", new
+        {
+            annexList = Array.Empty<object>(),
+            folderId = _folder_id,
+            frontEditorVersion = "4",
+            gpsName = "",
+            gpsX = "",
+            gpsY = "",
+            richTextContent = _html,
+            tagIdList = Array.Empty<object>(),
+            title = _title
+        }, _cancellation);
+
+        string _id = _data.ValueKind == JsonValueKind.Object && _data.TryGetProperty("id", out JsonElement _id_el)
+            ? _id_el.GetString() ?? ""
+            : "";
+        if (_id.Length == 0)
+        {
+            throw new SgxException("时光序新建备忘录没有返回 id");
+        }
+
+        return _id;
+    }
+
+    public async Task UpdateMemoAsync(
+        string _token, string _folder_id, string _id, string _title, string _html, CancellationToken _cancellation)
+    {
+        await PostForDataAsync(_token, "/base/summary/v2/update", new
+        {
+            annexList = Array.Empty<object>(),
+            folderId = _folder_id,
+            frontEditorVersion = "4",
+            gpsName = "",
+            gpsX = "",
+            gpsY = "",
+            id = _id,
+            richTextContent = _html,
+            tagIdList = Array.Empty<object>(),
+            title = _title
+        }, _cancellation);
+    }
+
+    public async Task PinMemoAsync(string _token, string _id, bool _top, CancellationToken _cancellation)
+    {
+        await PostForDataAsync(_token, "/base/summary/v2/updateSummaryTop", new { id = _id, top = _top }, _cancellation);
+    }
+
+    public async Task TrashMemoAsync(string _token, string _id, CancellationToken _cancellation)
+    {
+        await PostForDataAsync(
+            _token, "/base/summary/v2/moveInOrOutTrash", new { summaryId = _id, status = 0 }, _cancellation);
+    }
+
+    private async Task<JsonElement> PostForDataAsync(
+        string _token, string _path, object _payload, CancellationToken _cancellation)
+    {
+        using HttpRequestMessage _request = new(HttpMethod.Post, BaseUrl + _path);
+        _request.Headers.TryAddWithoutValidation("Authorization", _token);
+        _request.Content = JsonContent.Create(_payload);
+
+        using HttpResponseMessage _response = await Http.SendAsync(_request, _cancellation);
+        string _json = await _response.Content.ReadAsStringAsync(_cancellation);
+        if (_response.IsSuccessStatusCode is false)
+        {
+            throw new SgxException($"接口返回 {(int)_response.StatusCode}，token 可能已失效");
+        }
+
+        using JsonDocument _document = JsonDocument.Parse(_json);
+        JsonElement _root = _document.RootElement;
+        int _code = _root.TryGetProperty("code", out JsonElement _code_el) && _code_el.TryGetInt32(out int _value)
+            ? _value
+            : 0;
+        if (_code != 200)
+        {
+            string _message = _root.TryGetProperty("msg", out JsonElement _msg_el) ? _msg_el.GetString() ?? "" : "";
+            throw new SgxException($"时光序返回：{(_message.Length > 0 ? _message : "无法解析响应")}");
+        }
+
+        return _root.TryGetProperty("data", out JsonElement _data) ? _data.Clone() : default;
+    }
+
+    #endregion
+
     private async Task PostAsync(string _token, string _path, object _payload, CancellationToken _cancellation)
     {
         using HttpRequestMessage _request = new(HttpMethod.Post, BaseUrl + _path);
@@ -541,6 +719,11 @@ public sealed class SgxClient : IDisposable
 
     #endregion
 }
+
+/// <summary>
+/// 时光序备忘录列表里的摘要项。
+/// </summary>
+public readonly record struct MemoSummary(string Id, string Title, bool Top);
 
 /// <summary>
 /// 时光序接口异常：token 失效、返回码异常等，消息直接展示给用户。

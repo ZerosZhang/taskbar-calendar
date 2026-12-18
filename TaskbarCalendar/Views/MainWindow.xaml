@@ -1,7 +1,7 @@
 <Window x:Class="TaskbarCalendar.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="560" Height="420"
+        Width="560" Height="560"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -46,6 +46,29 @@
                 <TextBlock Text="接管任务栏时钟点击，弹出事项面板；面板数据来自时光序，缓存在本机 SQLite。"
                            FontSize="12"
                            Foreground="#4A4F57"
+                           TextWrapping="Wrap" />
+
+                <Border Height="1" Background="#E8EAF0" Margin="0,16,0,14" />
+
+                <TextBlock Text="复习备忘"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="#1C1C1E" />
+                <TextBlock Margin="0,6,0,10"
+                           FontSize="11"
+                           Foreground="#5F6368"
+                           TextWrapping="Wrap"
+                           Text="导入与复习.md 同格式的 markdown，按艾宾浩斯曲线每天同步到时光序备忘录，并把当天到期的置顶。" />
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="ImportMemoButton"
+                            Content="导入备忘"
+                            Style="{StaticResource SecondaryButton}"
+                            Click="ImportMemo_Click" />
+                </StackPanel>
+                <TextBlock x:Name="ReviewHintText"
+                           Margin="0,8,0,0"
+                           FontSize="11"
+                           Foreground="#8A8F98"
                            TextWrapping="Wrap" />
 
                 <Border Height="1" Background="#E8EAF0" Margin="0,16,0,14" />
