@@ -404,6 +404,16 @@ public sealed class SgxClient : IDisposable
         await PostForDataAsync(_token, "/base/summary/v2/updateSummaryTop", new { id = _id, top = _top }, _cancellation);
     }
 
+    public async Task SetMemoRemindAsync(string _token, string _id, DateTime? _remind_at, CancellationToken _cancellation)
+    {
+        await PostForDataAsync(_token, "/base/summary/v2/updateRemindTime", new
+        {
+            id = _id,
+            remindSwitch = _remind_at is not null,
+            remindTime = _remind_at?.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture)
+        }, _cancellation);
+    }
+
     public async Task TrashMemoAsync(string _token, string _id, CancellationToken _cancellation)
     {
         await PostForDataAsync(

@@ -122,6 +122,7 @@ public sealed class ReviewSyncService : IDisposable
             int _updated = 0;
             int _pinned = 0;
             int _trashed = 0;
+            string? _first_due_memo_id = null;
 
             foreach (ReviewPoint _point in Database.GetAll(true))
             {
@@ -169,6 +170,7 @@ public sealed class ReviewSyncService : IDisposable
 
                 if (IsDue(_point, _today))
                 {
+                    _first_due_memo_id ??= _point.MemoId;
                     if (_by_id[_point.MemoId!].Top is false)
                     {
                         await Client.PinMemoAsync(_token, _point.MemoId!, true, _cancellation);
@@ -181,8 +183,17 @@ public sealed class ReviewSyncService : IDisposable
                 }
             }
 
+            // - 有到期内容时，给第一条到期的备忘录设一个 5 分钟后的提醒，提醒去时光序看置顶
+            string _remind_text = "";
+            if (_first_due_memo_id is not null)
+            {
+                DateTime _remind_at = DateTime.Now.AddMinutes(5);
+                await Client.SetMemoRemindAsync(_token, _first_due_memo_id, _remind_at, _cancellation);
+                _remind_text = $"，提醒 {_remind_at:HH:mm}";
+            }
+
             Database.SetMeta(MetaLastSyncDate, _today.ToString(DateFormat, CultureInfo.InvariantCulture));
-            string _message = $"复习备忘已同步到时光序「{_folder_name}」：新建 {_created}，更新 {_updated}，置顶 {_pinned}，移除 {_trashed}";
+            string _message = $"复习备忘已同步到时光序「{_folder_name}」：新建 {_created}，更新 {_updated}，置顶 {_pinned}，移除 {_trashed}{_remind_text}";
             AppLog.Write(_message);
             return (true, _message);
         }
