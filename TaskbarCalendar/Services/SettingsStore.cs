@@ -32,4 +32,17 @@ public sealed class SettingsStore
             return new AppSettings();
         }
     }
+
+    public void Save(AppSettings _settings)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.DataDirectory);
+            File.WriteAllText(AppPaths.SettingsFile, JsonSerializer.Serialize(_settings, JsonOptions));
+        }
+        catch (Exception _ex) when (_ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write($"保存设置失败：{_ex.Message}");
+        }
+    }
 }

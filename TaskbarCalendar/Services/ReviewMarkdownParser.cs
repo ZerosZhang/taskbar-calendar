@@ -62,6 +62,27 @@ public static partial class ReviewMarkdownParser
         return _points;
     }
 
+    /// <summary>
+    /// 解析单篇文档为一条知识点：跳过 frontmatter，正文整体转 HTML，标题用传入值（文件名）。
+    /// </summary>
+    public static ReviewPoint? ParseDocument(string _title, string _markdown)
+    {
+        string[] _lines = _markdown.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        int _start = SkipFrontMatter(_lines);
+        string _html = ToHtml([.. _lines[_start..]]);
+        if (_html.Length == 0 || string.IsNullOrWhiteSpace(_title))
+        {
+            return null;
+        }
+
+        return new ReviewPoint
+        {
+            Title = _title.Trim(),
+            ContentHtml = _html,
+            ContentHash = Hash(_html)
+        };
+    }
+
     private static int SkipFrontMatter(string[] _lines)
     {
         if (_lines.Length == 0 || _lines[0].Trim() != "---")

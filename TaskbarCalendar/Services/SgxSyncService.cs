@@ -61,7 +61,7 @@ public sealed class SgxSyncService : IDisposable
         _ = SyncNowAsync();
     }
 
-    public async Task<(bool Ok, string Message)> SyncNowAsync()
+    public async Task<(bool Ok, string Message)> SyncNowAsync(bool _rescan_review = false)
     {
         CancellationTokenSource _source = new();
         CancellationTokenSource? _previous = Interlocked.Exchange(ref Current, _source);
@@ -85,6 +85,16 @@ public sealed class SgxSyncService : IDisposable
             // - 复习备忘每天同步一次，当天已同步过会自动跳过
             if (ReviewService is not null)
             {
+                if (_rescan_review && string.IsNullOrWhiteSpace(ReviewService.VaultPath) is false)
+                {
+                    // - 手动刷新时先重扫仓库，有变化会清掉当天同步标记，下面就会推到时光序
+                    (bool _scan_ok, string _scan_message) = ReviewService.ImportVault(ReviewService.VaultPath, ReviewService.Tag);
+                    if (_scan_ok is false)
+                    {
+                        AppLog.Write(_scan_message);
+                    }
+                }
+
                 (bool _review_ok, string _review_message) = await ReviewService.SyncDailyAsync(_source.Token);
                 if (_review_ok is false)
                 {

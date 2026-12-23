@@ -45,7 +45,16 @@ public partial class MainWindow : Window
         string _version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
         AboutVersionText.Text = $"版本 v{_version}";
 
+        ReviewTagBox.Text = ReviewService.Tag;
+        UpdateVaultText();
         UpdateReviewHint("尚未导入复习备忘");
+    }
+
+    private void UpdateVaultText()
+    {
+        string _vault = ReviewService.VaultPath;
+        ReviewVaultText.Text = string.IsNullOrWhiteSpace(_vault) ? "未选择" : _vault;
+        ReviewVaultText.ToolTip = string.IsNullOrWhiteSpace(_vault) ? null : _vault;
     }
 
     private void UpdateReviewHint(string? _message = null)
@@ -56,22 +65,17 @@ public partial class MainWindow : Window
         ReviewHintText.Text = _message is null ? _state : $"{_message}\n{_state}";
     }
 
-    private async void ImportMemo_Click(object _sender, RoutedEventArgs _e)
+    private void ChooseVault_Click(object _sender, RoutedEventArgs _e)
     {
-        OpenFileDialog _dialog = new()
+        OpenFolderDialog _dialog = new()
         {
-            Title = "选择复习 markdown",
-            Filter = "Markdown (*.md)|*.md|所有文件 (*.*)|*.*"
+            Title = "选择 Obsidian 仓库"
         };
 
-        string? _source = ReviewService.SourcePath;
-        if (string.IsNullOrEmpty(_source) is false && File.Exists(_source))
+        string _current = ReviewService.VaultPath;
+        if (string.IsNullOrEmpty(_current) is false && Directory.Exists(_current))
         {
-            string? _directory = Path.GetDirectoryName(_source);
-            if (string.IsNullOrEmpty(_directory) is false)
-            {
-                _dialog.InitialDirectory = _directory;
-            }
+            _dialog.InitialDirectory = _current;
         }
 
         if (_dialog.ShowDialog(this) is not true)
@@ -79,10 +83,37 @@ public partial class MainWindow : Window
             return;
         }
 
+        ReviewService.SaveVaultConfig(_dialog.FolderName, ReviewTagBox.Text);
+        UpdateVaultText();
+    }
+
+    private void ReviewTagBox_LostFocus(object _sender, RoutedEventArgs _e)
+    {
+        if (ReviewService.Tag == ReviewTagBox.Text.Trim().TrimStart('#').Trim())
+        {
+            return;
+        }
+
+        ReviewService.SaveVaultConfig(ReviewService.VaultPath, ReviewTagBox.Text);
+        ReviewTagBox.Text = ReviewService.Tag;
+    }
+
+    private async void ImportMemo_Click(object _sender, RoutedEventArgs _e)
+    {
+        string _vault = ReviewService.VaultPath;
+        if (string.IsNullOrWhiteSpace(_vault) || Directory.Exists(_vault) is false)
+        {
+            UpdateReviewHint("请先选择 Obsidian 仓库目录");
+            return;
+        }
+
+        ReviewService.SaveVaultConfig(_vault, ReviewTagBox.Text);
+        ReviewTagBox.Text = ReviewService.Tag;
+
         ImportMemoButton.IsEnabled = false;
         try
         {
-            (bool _ok, string _message) = ReviewService.ImportFile(_dialog.FileName);
+            (bool _ok, string _message) = ReviewService.ImportVault(_vault, ReviewService.Tag);
             UpdateReviewHint(_message);
             if (_ok && SyncService is not null)
             {

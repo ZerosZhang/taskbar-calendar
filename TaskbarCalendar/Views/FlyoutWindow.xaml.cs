@@ -643,7 +643,7 @@ public partial class FlyoutWindow : Window
         RefreshButton.IsEnabled = false;
         try
         {
-            (bool _ok, string _message) = await SyncService.SyncNowAsync();
+            (bool _ok, string _message) = await SyncService.SyncNowAsync(_rescan_review: true);
             if (_ok is false)
             {
                 ShowMessage(_message);

@@ -10,8 +10,8 @@ using TaskbarCalendar.Data;
 namespace TaskbarCalendar.Services;
 
 /// <summary>
-/// 复习知识点 → 时光序备忘录的同步：导入 markdown 更新本地表；每天一次把本地知识点推到
-/// 时光序备忘录，并把当天到期的置顶。删除的备忘录只要标题还在 markdown 里就会重新创建。
+/// 复习知识点 → 时光序备忘录的同步：扫描 Obsidian 仓库中带标签的文档更新本地表；每天一次把本地知识点推到
+/// 时光序备忘录，并把当天到期的置顶。删除的备忘录只要文档还在仓库里就会重新创建。
 /// </summary>
 public sealed class ReviewSyncService : IDisposable
 {
@@ -42,35 +42,54 @@ public sealed class ReviewSyncService : IDisposable
     }
 
     /// <summary>
-    /// 导入 markdown 到本地表，返回新增/更新/移除条数；不访问网络。
+    /// 扫描 Obsidian 仓库中 frontmatter 带指定标签的文档，导入本地表，返回新增/更新/移除条数；不访问网络。
     /// </summary>
-    public (bool Ok, string Message) ImportFile(string _path)
+    public (bool Ok, string Message) ImportVault(string _vault_path, string _tag)
     {
         try
         {
-            string _markdown = File.ReadAllText(_path);
-            List<ReviewPoint> _points = ReviewMarkdownParser.Parse(_markdown);
+            if (Directory.Exists(_vault_path) is false)
+            {
+                return (false, "仓库目录不存在");
+            }
+
+            string _normalized_tag = _tag.Trim().TrimStart('#').Trim();
+            if (_normalized_tag.Length == 0)
+            {
+                return (false, "请先填写要扫描的标签");
+            }
+
+            List<ReviewPoint> _points = ReviewVaultScanner.Scan(_vault_path, _normalized_tag);
             if (_points.Count == 0)
             {
-                return (false, "没有解析到任何「## 标题」知识点");
+                return (false, $"仓库里没有找到带 #{_normalized_tag} 标签的文档");
             }
 
             (int _added, int _updated, int _removed) = Database.ApplyImport(_points, DateOnly.FromDateTime(DateTime.Today));
-            Database.SetMeta(MetaSourcePath, _path);
+            Database.SetMeta(MetaSourcePath, _vault_path);
             // - 刚导入了新内容，清掉当天同步标记，让紧接着的同步把改动推到时光序
             Database.SetMeta(MetaLastSyncDate, "");
-            string _message = $"导入完成：共 {_points.Count} 条，新增 {_added}，更新 {_updated}，移除 {_removed}";
+            string _message = $"扫描完成：共 {_points.Count} 篇，新增 {_added}，更新 {_updated}，移除 {_removed}";
             AppLog.Write($"复习备忘{_message}");
             return (true, _message);
         }
         catch (Exception _ex) when (_ex is IOException or UnauthorizedAccessException)
         {
-            AppLog.Write($"导入复习 markdown 失败：{_ex.Message}");
-            return (false, $"读取文件失败：{_ex.Message}");
+            AppLog.Write($"扫描复习文档失败：{_ex.Message}");
+            return (false, $"扫描失败：{_ex.Message}");
         }
     }
 
-    public string? SourcePath => Database.GetMeta(MetaSourcePath);
+    public string VaultPath => Settings.ReviewVaultPath;
+
+    public string Tag => Settings.ReviewTag;
+
+    public void SaveVaultConfig(string _vault_path, string _tag)
+    {
+        Settings.ReviewVaultPath = _vault_path.Trim();
+        Settings.ReviewTag = _tag.Trim().TrimStart('#').Trim();
+        new SettingsStore().Save(Settings);
+    }
 
     public DateOnly? LastSyncDate
     {
