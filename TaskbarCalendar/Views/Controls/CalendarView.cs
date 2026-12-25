@@ -31,6 +31,11 @@ public sealed class CalendarView : UserControl
 
     private DateOnly Month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
+    /// <summary>
+    /// 当前月份需要的周数（4~6），只显示覆盖本月的周，避免露出太多下月日期。
+    /// </summary>
+    private int RowCount = 6;
+
     private DateOnly? Selected;
 
     /// <summary>
@@ -135,7 +140,7 @@ public sealed class CalendarView : UserControl
         WeekHeader.Width = Root.Width;
         WeekHeader.Height = 20;
         DayGrid.Width = Root.Width;
-        DayGrid.Height = Math.Round(_cell * 6);
+        DayGrid.Height = Math.Round(_cell * RowCount);
     }
 
     private static Color TagColor(int _tag) => _tag switch
@@ -154,26 +159,25 @@ public sealed class CalendarView : UserControl
         DayGrid.RowDefinitions.Clear();
         DayGrid.ColumnDefinitions.Clear();
 
-        if (DayGrid.Width <= 0)
-        {
-            ApplyingLayout();
-        }
+        int _offset = ((int)Month.DayOfWeek + 6) % 7;
+        int _days = DateTime.DaysInMonth(Month.Year, Month.Month);
+        RowCount = (_offset + _days + 6) / 7;
+        ApplyingLayout();
 
         for (int _column = 0; _column < 7; _column++)
         {
             DayGrid.ColumnDefinitions.Add(new ColumnDefinition());
         }
 
-        for (int _row = 0; _row < 6; _row++)
+        for (int _row = 0; _row < RowCount; _row++)
         {
             DayGrid.RowDefinitions.Add(new RowDefinition());
         }
 
         DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
-        int _offset = ((int)Month.DayOfWeek + 6) % 7;
         DateOnly _start = Month.AddDays(-_offset);
 
-        for (int _index = 0; _index < 42; _index++)
+        for (int _index = 0; _index < RowCount * 7; _index++)
         {
             DateOnly _date = _start.AddDays(_index);
             Border _cell = BuildCell(_date, _today);
@@ -197,28 +201,35 @@ public sealed class CalendarView : UserControl
                 .OrderBy(_tag => _tag switch { 1 => 0, 2 => 1, _ => 2 })
                 .Take(3)];
 
+        // - 平时格子透明，让选中日与有内容的日期更突出；今天用浅蓝底，选中日用实心主题蓝
         Color _background = _is_selected
-            ? Color.FromRgb(0xFF, 0xFF, 0xFF)
+            ? Color.FromRgb(0x2F, 0x6B, 0xFF)
             : _is_repeat
-                ? (_is_outside ? Color.FromRgb(0xF7, 0xF4, 0xFD) : Color.FromRgb(0xEF, 0xE9, 0xFB))
-                : _is_outside ? Color.FromRgb(0xF8, 0xF9, 0xFB) : Color.FromRgb(0xF2, 0xF4, 0xF8);
+                ? (_is_outside ? Color.FromRgb(0xF3, 0xEE, 0xFD) : Color.FromRgb(0xEF, 0xE9, 0xFB))
+                : _is_today ? Color.FromRgb(0xE3, 0xEC, 0xFF)
+                : Colors.Transparent;
 
         Border _chip = new()
         {
             Width = CellSize,
             Height = CellSize,
-            CornerRadius = new CornerRadius(Math.Round(CellSize * 0.22)),
+            CornerRadius = new CornerRadius(Math.Round(CellSize * 0.26)),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Cursor = Cursors.Hand,
             Background = new SolidColorBrush(_background),
-            // - 选中用描边而不是实心蓝底，保证下方圆点颜色不失真
-            BorderBrush = _is_selected
+            BorderBrush = _is_today && _is_selected is false
                 ? new SolidColorBrush(Color.FromRgb(0x2F, 0x6B, 0xFF))
-                : _is_today ? new SolidColorBrush(Color.FromRgb(0x5B, 0x9B, 0xFF)) : Brushes.Transparent,
-            BorderThickness = _is_selected ? new Thickness(1.6) : _is_today ? new Thickness(1) : new Thickness(0),
+                : Brushes.Transparent,
+            BorderThickness = _is_today && _is_selected is false ? new Thickness(1) : new Thickness(0),
             Tag = _date
         };
+
+        if (_is_selected is false)
+        {
+            _chip.MouseEnter += (_, _) => _chip.Background = new SolidColorBrush(Color.FromRgb(0xE8, 0xEB, 0xF1));
+            _chip.MouseLeave += (_, _) => _chip.Background = new SolidColorBrush(_background);
+        }
 
         Grid _content = new();
 
@@ -229,9 +240,10 @@ public sealed class CalendarView : UserControl
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 0, _dots_tags.Count > 0 ? 7 : 0),
-            FontWeight = _is_selected ? FontWeights.SemiBold : FontWeights.Normal,
+            FontWeight = _is_selected || _is_today ? FontWeights.SemiBold : FontWeights.Normal,
             Foreground = new SolidColorBrush(_is_selected
-                ? Color.FromRgb(0x2F, 0x6B, 0xFF)
+                ? Colors.White
+                : _is_today ? Color.FromRgb(0x1A, 0x4F, 0xD0)
                 : _is_outside ? Color.FromRgb(0xC9, 0xCC, 0xD2) : Color.FromRgb(0x3C, 0x40, 0x43))
         });
 
@@ -254,7 +266,7 @@ public sealed class CalendarView : UserControl
                     Width = 6,
                     Height = 6,
                     Margin = new Thickness(1.5, 0, 1.5, 0),
-                    Fill = new SolidColorBrush(TagColor(_tag))
+                    Fill = new SolidColorBrush(_is_selected ? Colors.White : TagColor(_tag))
                 });
             }
 

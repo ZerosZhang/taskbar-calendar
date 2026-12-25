@@ -21,14 +21,14 @@
         PreviewKeyDown="FlyoutWindow_PreviewKeyDown">
 
     <Window.Resources>
-        <!-- 面板底部的小按钮：白底 + 描边 + 轻投影，比纯文字更像按钮 -->
+        <!-- 面板底部按钮：白底 + 描边 + 轻投影 -->
         <Style x:Key="PanelButton" TargetType="Button">
-            <Setter Property="Height" Value="24" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="#3C4043" />
-            <Setter Property="Background" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#D8DCE3" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.TextPrimary}" />
+            <Setter Property="Background" Value="{StaticResource Brush.Card}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -37,20 +37,17 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="6"
+                                CornerRadius="8"
                                 Padding="{TemplateBinding Padding}">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.12" Color="Black" />
-                            </Border.Effect>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#F2F4F8" />
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#C4C9D2" />
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource Brush.Surface}" />
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{StaticResource Brush.TextDisabled}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#E6EAF0" />
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource Brush.SurfaceHover}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.5" />
@@ -65,7 +62,7 @@
             <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="24" />
             <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="#4A4F57" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.TextSecondary}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
@@ -77,7 +74,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="NavBorder" Property="Background" Value="#E8EAF0" />
+                                <Setter TargetName="NavBorder" Property="Background" Value="{StaticResource Brush.SurfaceHover}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="NavBorder" Property="Background" Value="{StaticResource Brush.Border}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -89,8 +89,8 @@
             <Setter Property="Height" Value="24" />
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="#3C4043" />
-            <Setter Property="Background" Value="#F2F4F8" />
+            <Setter Property="Foreground" Value="{StaticResource Brush.AccentText}" />
+            <Setter Property="Background" Value="{StaticResource Brush.AccentSoft}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -104,7 +104,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="GhostBorder" Property="Background" Value="#E2E6EF" />
+                                <Setter TargetName="GhostBorder" Property="Background" Value="#D3E1FF" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -112,13 +112,12 @@
             </Setter>
         </Style>
 
-
         <DataTemplate x:Key="ItemTemplate">
             <Border x:Name="Row"
                     Margin="0,0,0,4"
                     Padding="10,6"
                     CornerRadius="8"
-                    Background="#F1F3F7">
+                    Background="{StaticResource Brush.Row}">
                 <controls:ItemRowView Title="{Binding Title}"
                                       Kind="{Binding Kind}"
                                       ItemTag="{Binding Tag}"
@@ -145,62 +144,71 @@
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+
+        <!-- 列表空状态：圆形图标 + 主文案 + 次提示 -->
+        <Style x:Key="EmptyIconCircle" TargetType="Border">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
     </Window.Resources>
 
     <Grid x:Name="RootPanel">
         <Border Margin="16"
-                CornerRadius="12"
-                Background="#F8F9FB"
-                BorderBrush="#D8DCE3"
+                CornerRadius="14"
+                Background="{StaticResource Brush.Panel}"
+                BorderBrush="{StaticResource Brush.BorderSoft}"
                 BorderThickness="1">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.5" Color="Black" />
             </Border.Effect>
 
-            <Grid Margin="18,16,18,14">
+            <Grid Margin="20,18,20,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="20" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 左栏：时间卡 + 月历 + 底部按钮，与右栏同一上下边界 -->
+                <!-- 左栏：时间卡 + 月历 + 底部按钮 -->
                 <Grid Grid.Column="0">
+                    <!-- 整列内容垂直居中：多出的空间均分到顶部和底部，月历与按钮之间保持固定小间距 -->
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition Height="16" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="12" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0"
+                    <Border Grid.Row="1"
                             CornerRadius="12"
-                            Background="#F2F4F8"
-                            BorderBrush="#E4E7EC"
+                            Background="{StaticResource Brush.Card}"
+                            BorderBrush="{StaticResource Brush.BorderSoft}"
                             BorderThickness="1"
-                            Padding="14,10">
+                            Padding="14,8">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="TimeText"
-                                           FontSize="32"
-                                           FontWeight="SemiBold"
-                                           Foreground="#1C1C1E" />
-                            </StackPanel>
+                            <TextBlock x:Name="TimeText"
+                                       FontSize="32"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource Brush.TextPrimary}" />
                             <TextBlock x:Name="DateText"
                                        Margin="0,2,0,0"
-                                       FontSize="12"
-                                       Foreground="#5F6368" />
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource Brush.TextSecondary}" />
                         </StackPanel>
                     </Border>
 
-                    <!-- 上下两个 * 行等高，保证时间卡/月历/按钮三段间隔一致 -->
-                    <StackPanel Grid.Row="2">
-                        <Grid>
+                    <StackPanel Grid.Row="3">
+                        <Grid Margin="0,0,0,2">
                             <TextBlock x:Name="MonthText"
-                                       FontSize="12"
+                                       FontSize="13"
                                        FontWeight="SemiBold"
-                                       Foreground="#2A2A2E"
+                                       Foreground="{StaticResource Brush.TextPrimary}"
                                        VerticalAlignment="Center" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button Style="{StaticResource MonthNavButton}"
@@ -220,12 +228,12 @@
 
                         <controls:CalendarView x:Name="CalendarBoard"
                                                Margin="0,4,0,0"
-                                               CellSize="28"
+                                               CellSize="26"
                                                DayFontSize="11"
                                                HorizontalAlignment="Left" />
                     </StackPanel>
 
-                    <StackPanel Grid.Row="4" Orientation="Horizontal">
+                    <StackPanel Grid.Row="5" Orientation="Horizontal">
                         <Button Content="管理"
                                 Style="{StaticResource PanelButton}"
                                 Click="SettingsButton_Click" />
@@ -248,14 +256,16 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
                         <TextBlock x:Name="SelectedDayText"
-                                   FontSize="12"
-                                   Foreground="#5F6368" />
+                                   FontSize="13.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brush.TextPrimary}" />
                         <TextBlock x:Name="CountText"
                                    HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
                                    FontSize="11"
-                                   Foreground="#8A8F98" />
+                                   Foreground="{StaticResource Brush.TextTertiary}" />
                     </Grid>
 
                     <ScrollViewer Grid.Row="1"
@@ -266,23 +276,38 @@
                                       ItemTemplate="{StaticResource ItemTemplate}" />
                     </ScrollViewer>
 
-                    <TextBlock x:Name="DayEmptyText"
-                               Grid.Row="1"
-                               Text="这一天还没有事项"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               FontSize="11"
-                               Foreground="#B6B9BF"
-                               Visibility="Collapsed" />
+                    <StackPanel x:Name="DayEmptyText"
+                                Grid.Row="1"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed">
+                        <Border Style="{StaticResource EmptyIconCircle}">
+                            <Path Data="M4,5 H16 M4,9 H12"
+                                  Stroke="{StaticResource Brush.TextDisabled}"
+                                  StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Width="14"
+                                  Height="10"
+                                  Stretch="Uniform" />
+                        </Border>
+                        <TextBlock Text="这一天还没有事项"
+                                   Margin="0,8,0,0"
+                                   HorizontalAlignment="Center"
+                                   FontSize="12"
+                                   Foreground="{StaticResource Brush.TextTertiary}" />
+                    </StackPanel>
 
-                    <Grid Grid.Row="2" Margin="0,10,0,10">
-                        <Border Height="1" VerticalAlignment="Top" Background="#E8EAF0" />
+                    <Grid Grid.Row="2" Margin="0,10,0,8">
+                        <Border Height="1" VerticalAlignment="Top" Background="{StaticResource Brush.Divider}" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="无日期" FontSize="12" Foreground="#5F6368" />
+                            <TextBlock Text="无日期" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Brush.TextSecondary}" />
                             <TextBlock x:Name="NoDateCountText"
                                        Margin="6,0,0,0"
                                        FontSize="11"
-                                       Foreground="#8A8F98"
+                                       Foreground="{StaticResource Brush.TextTertiary}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
@@ -295,22 +320,46 @@
                                       ItemTemplate="{StaticResource ItemTemplate}" />
                     </ScrollViewer>
 
-                    <TextBlock x:Name="NoDateEmptyText"
-                               Grid.Row="3"
-                               Text="没有未排期的事项"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               FontSize="11"
-                               Foreground="#B6B9BF"
-                               Visibility="Collapsed" />
+                    <StackPanel x:Name="NoDateEmptyText"
+                                Grid.Row="3"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed">
+                        <Border Style="{StaticResource EmptyIconCircle}">
+                            <Path Data="M8,3 V13 M3,8 H13"
+                                  Stroke="{StaticResource Brush.TextDisabled}"
+                                  StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Width="10"
+                                  Height="10"
+                                  Stretch="Uniform" />
+                        </Border>
+                        <TextBlock Text="没有未排期的事项"
+                                   Margin="0,8,0,0"
+                                   HorizontalAlignment="Center"
+                                   FontSize="12"
+                                   Foreground="{StaticResource Brush.TextTertiary}" />
+                    </StackPanel>
 
                     <Border Grid.Row="4"
                             Height="38"
                             Margin="0,10,0,0"
                             CornerRadius="8"
-                            Background="#FFFFFF"
-                            BorderBrush="#D8DCE3"
+                            Background="{StaticResource Brush.Card}"
                             BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=QuickAddBox}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -320,7 +369,7 @@
                             <TextBlock x:Name="QuickAddPreview"
                                        Margin="12,0,12,0"
                                        FontSize="12"
-                                       Foreground="#1C1C1E"
+                                       Foreground="{StaticResource Brush.TextPrimary}"
                                        VerticalAlignment="Center"
                                        IsHitTestVisible="False"
                                        Visibility="Collapsed"
@@ -329,7 +378,7 @@
                                      Margin="12,0,12,0"
                                      Background="Transparent"
                                      BorderThickness="0"
-                                     CaretBrush="#1C1C1E"
+                                     CaretBrush="{StaticResource Brush.TextPrimary}"
                                      FontSize="12"
                                      Foreground="Transparent"
                                      VerticalContentAlignment="Center"
@@ -339,7 +388,7 @@
                                        Margin="14,0,0,0"
                                        VerticalAlignment="Center"
                                        FontSize="12"
-                                       Foreground="#8A8F98"
+                                       Foreground="{StaticResource Brush.TextTertiary}"
                                        IsHitTestVisible="False"
                                        Text="添加事项到时光序，回车保存" />
                         </Grid>

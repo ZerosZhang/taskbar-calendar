@@ -62,11 +62,11 @@
                 Grid.Column="2"
                 VerticalAlignment="Center"
                 Margin="8,0,0,0"
-                Padding="6,1"
-                CornerRadius="4"
+                Padding="7,2"
+                CornerRadius="5"
                 Visibility="Collapsed"
                 MouseLeftButtonDown="TagPill_MouseLeftButtonDown">
-            <TextBlock x:Name="TagText" FontSize="10" />
+            <TextBlock x:Name="TagText" FontSize="10" FontWeight="SemiBold" />
         </Border>
     </Grid>
 </UserControl>

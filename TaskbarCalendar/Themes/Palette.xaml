@@ -8,19 +8,32 @@
     <SolidColorBrush x:Key="Brush.AccentSoft" Color="#E3ECFF" />
     <SolidColorBrush x:Key="Brush.AccentText" Color="#1A4FD0" />
 
+    <SolidColorBrush x:Key="Brush.Panel" Color="#F7F8FA" />
+    <SolidColorBrush x:Key="Brush.Card" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Surface" Color="#F2F4F8" />
     <SolidColorBrush x:Key="Brush.SurfaceHover" Color="#E2E6EF" />
     <SolidColorBrush x:Key="Brush.Border" Color="#D8DCE3" />
+    <SolidColorBrush x:Key="Brush.BorderSoft" Color="#E4E7EC" />
     <SolidColorBrush x:Key="Brush.Divider" Color="#E8EAF0" />
 
     <SolidColorBrush x:Key="Brush.TextPrimary" Color="#1C1C1E" />
     <SolidColorBrush x:Key="Brush.TextSecondary" Color="#5F6368" />
     <SolidColorBrush x:Key="Brush.TextTertiary" Color="#8A8F98" />
+    <SolidColorBrush x:Key="Brush.TextDisabled" Color="#C9CCD2" />
 
     <SolidColorBrush x:Key="Brush.PriorityHigh" Color="#D93A3A" />
     <SolidColorBrush x:Key="Brush.PriorityMedium" Color="#C98A00" />
     <SolidColorBrush x:Key="Brush.PriorityLow" Color="#2E9E5B" />
 
+    <!-- 标签胶囊：底 + 字成对使用 -->
+    <SolidColorBrush x:Key="Brush.TagImportant" Color="#D93A3A" />
+    <SolidColorBrush x:Key="Brush.TagImportantBg" Color="#FBE9E9" />
+    <SolidColorBrush x:Key="Brush.TagProject" Color="#2E9E5B" />
+    <SolidColorBrush x:Key="Brush.TagProjectBg" Color="#E6F5EC" />
+    <SolidColorBrush x:Key="Brush.TagPeriodic" Color="#6B3FE0" />
+    <SolidColorBrush x:Key="Brush.TagPeriodicBg" Color="#EDE1FF" />
+
+    <SolidColorBrush x:Key="Brush.Row" Color="#F4F6FA" />
     <SolidColorBrush x:Key="Brush.RowHover" Color="#14000000" />
     <SolidColorBrush x:Key="Brush.RowSelected" Color="#332F6BFF" />
     <SolidColorBrush x:Key="Brush.RowHigh" Color="#2ED93A3A" />
